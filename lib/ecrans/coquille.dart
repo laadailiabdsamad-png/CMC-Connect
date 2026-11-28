@@ -5,14 +5,14 @@ import '../etat/session.dart';
 import '../modeles/compte.dart';
 import '../theme/cmc_theme.dart';
 import '../widgets/surfaces.dart';
-import 'accueil.dart';
 import 'chef/planning_chef.dart';
 import 'formateur/planning_formateur.dart';
 import 'formateur/suivi_tp.dart';
 import 'gestionnaire/demandes_gestionnaire.dart';
-import 'planning.dart';
 import 'profil.dart';
+import 'stagiaire/accueil.dart';
 import 'stagiaire/modules.dart';
+import 'stagiaire/planning.dart';
 import 'stagiaire/services.dart';
 
 const _profil = NavigationDestination(

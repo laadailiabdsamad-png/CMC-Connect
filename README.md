@@ -143,7 +143,7 @@ vérifie à la main (étapes ci-dessus).
 | `lib/modeles/` | Comptes (stagiaire, formateur et affectations, chef, gestionnaire), groupes, séances, planification, TP, supports, rendus, demandes |
 | `lib/donnees/` | `PlanningRepository`, `TravauxRepository` et `DemandesRepository` (contrats), `PlanningFictif`, `TravauxLocaux` et `DemandesLocales` (données enregistrées sur le téléphone), fichiers, conflits, données de démonstration |
 | `lib/etat/` | `Session` (compte actif, séances, travaux), `EspaceChef` (groupe, semaine et jour choisis) |
-| `lib/ecrans/` | `stagiaire/`, `formateur/`, `chef/`, `gestionnaire/` et écrans communs |
+| `lib/ecrans/` | Un dossier par espace : `stagiaire/` (accueil, planning, modules, services), `formateur/`, `chef/`, `gestionnaire/` ; écrans communs à la racine (choix du profil, profil, apparence) |
 | `lib/theme/`, `lib/widgets/` | Thèmes Simple et Liquid Glass, composants |
 
 ## Mode de données et passage à l'API

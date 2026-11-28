@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../etat/session.dart';
-import '../modeles/seance.dart';
-import '../theme/cmc_theme.dart';
-import '../theme/dates_fr.dart';
-import '../widgets/carte_seance.dart';
-import '../widgets/message_planning.dart';
+import '../../etat/session.dart';
+import '../../modeles/seance.dart';
+import '../../theme/cmc_theme.dart';
+import '../../theme/dates_fr.dart';
+import '../../widgets/carte_seance.dart';
+import '../../widgets/message_planning.dart';
 
 class Planning extends StatelessWidget {
   const Planning({super.key, required this.session});

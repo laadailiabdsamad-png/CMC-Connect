@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../etat/session.dart';
-import '../theme/cmc_theme.dart';
-import '../theme/dates_fr.dart';
-import '../widgets/carte_seance.dart';
-import '../widgets/message_planning.dart';
-import 'stagiaire/modules.dart';
-import 'stagiaire/services.dart';
+import '../../etat/session.dart';
+import '../../theme/cmc_theme.dart';
+import '../../theme/dates_fr.dart';
+import '../../widgets/carte_seance.dart';
+import '../../widgets/message_planning.dart';
+import 'modules.dart';
+import 'services.dart';
 
 class Accueil extends StatelessWidget {
   const Accueil({
