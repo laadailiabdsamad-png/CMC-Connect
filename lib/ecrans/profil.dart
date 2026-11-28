@@ -77,6 +77,7 @@ class Profil extends StatelessWidget {
         for (final a in compte.affectations)
           '${a.module} · ${codeGroupe(a.groupeId)}',
       ],
+      Gestionnaire() => ['Gestionnaire', 'Service de la scolarité'],
     };
     return ListView(
       padding: EdgeInsets.fromLTRB(16, marges.top + 16, 16, marges.bottom + 16),

@@ -9,9 +9,11 @@ import 'accueil.dart';
 import 'chef/planning_chef.dart';
 import 'formateur/planning_formateur.dart';
 import 'formateur/suivi_tp.dart';
+import 'gestionnaire/demandes_gestionnaire.dart';
 import 'planning.dart';
 import 'profil.dart';
 import 'stagiaire/modules.dart';
+import 'stagiaire/services.dart';
 
 const _profil = NavigationDestination(
   icon: Icon(Icons.person_outline),
@@ -20,9 +22,10 @@ const _profil = NavigationDestination(
 );
 
 /// Les onglets du compte actif :
-/// - stagiaire : Accueil, Planning, Modules, Profil ;
+/// - stagiaire : Accueil, Planning, Modules, Services, Profil ;
 /// - formateur : Planning, TP, Profil ;
-/// - chef de pôle : Planning, Profil.
+/// - chef de pôle : Planning, Profil ;
+/// - gestionnaire : Demandes, Profil.
 class Coquille extends StatefulWidget {
   const Coquille({super.key, required this.session});
 
@@ -65,6 +68,7 @@ class _CoquilleState extends State<Coquille> {
             Accueil(session: session, ouvrirPlanning: () => _ouvrir(1)),
             Planning(session: session),
             Modules(session: session),
+            Services(session: session),
             Profil(session: session),
           ],
           const [
@@ -82,6 +86,23 @@ class _CoquilleState extends State<Coquille> {
               icon: Icon(Icons.school_outlined),
               selectedIcon: Icon(Icons.school),
               label: 'Modules',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.description_outlined),
+              selectedIcon: Icon(Icons.description),
+              label: 'Services',
+            ),
+            _profil,
+          ],
+        );
+      case Gestionnaire():
+        return (
+          [ListeDemandes(session: session), Profil(session: session)],
+          const [
+            NavigationDestination(
+              icon: Icon(Icons.inbox_outlined),
+              selectedIcon: Icon(Icons.inbox),
+              label: 'Demandes',
             ),
             _profil,
           ],

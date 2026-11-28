@@ -3,16 +3,20 @@
 Prototype Flutter pour Android et iOS, préparé pour le concours de la CMC
 Casablanca-Settat. Le rapport et les logos fournis sont dans `docs/`.
 
-Trois espaces :
+Quatre espaces :
 
-- **Stagiaire** : accueil avec la prochaine séance et le prochain TP à rendre,
-  planning du groupe, onglet Modules (TP et supports de cours, dépôt des
-  rendus), apparence (Simple ou Liquid Glass, Clair, Sombre ou Système).
+- **Stagiaire** : accueil avec la prochaine séance, le prochain TP à rendre
+  et « Ma demande », planning du groupe, onglet Modules (TP et supports de
+  cours, dépôt des rendus), onglet Services (attestation de scolarité),
+  apparence (Simple ou Liquid Glass, Clair, Sombre ou Système).
 - **Formateur** : planning de la semaine et prochaine séance, fiche d'une
   séance, ajout de supports, création de TP, suivi des rendus.
 - **Chef de pôle** : planning de la semaine de chaque groupe du pôle,
   création et modification de séances, brouillon, publication avec contrôle
   des conflits de salle, de formateur et de groupe.
+- **Gestionnaire** : demandes de documents, recherche par nom ou groupe,
+  filtre par état, passage de « Reçue » à « En traitement » puis à « Prête au
+  retrait » avec le lieu de retrait.
 
 ## Comptes de démonstration
 
@@ -22,6 +26,7 @@ Trois espaces :
 | Yassine | Stagiaire | GE 102, pôle Gestion et Commerce |
 | M. Amrani | Formateur | Développement mobile pour DEV 201 (et ses autres cours du planning de départ : Programmation Dart pour DEV 201, Développement mobile pour DEV 101) |
 | Chef du pôle Digital | Chef de pôle | DEV 201, DEV 101 et ID 102 |
+| Gestionnaire · Scolarité | Gestionnaire | Toutes les demandes de documents (dernier compte de la liste, faire défiler) |
 
 Le compte se choisit au lancement. « Profil > Changer de compte » revient au
 choix. Salles et formateurs sont partagés entre les pôles.
@@ -38,10 +43,33 @@ C:\Users\laada\dev\flutter\bin\flutter.bat run -d R5CW51ZYDLP
 ## Préparer la démonstration
 
 1. Compte chef, « Profil > Réinitialiser la démonstration » : le planning
-   repart du prochain jour de cours ; TP, supports et rendus sont effacés ;
-   les thèmes sont conservés.
+   repart du prochain jour de cours ; TP, supports, rendus et demandes de
+   documents sont effacés ; les thèmes sont conservés.
 2. Mettre sur le téléphone, par exemple dans Téléchargements, un énoncé
    (PDF ou texte) et une réponse d'Inès (une capture d'écran convient).
+
+## Démonstration de l'attestation de scolarité
+
+1. **Inès** : onglet **Services**, « Attestation de scolarité »,
+   « Demander ». Nom, filière, année et groupe viennent du compte.
+   « Envoyer la demande » : le suivi s'affiche, état « Reçue », avec la date
+   de dépôt. Un double appui ne crée qu'une demande ; ensuite, Services
+   propose « Voir ma demande ».
+2. **Gestionnaire · Scolarité** : la liste « À traiter » s'ouvre. Rechercher
+   « DEV 201 », toucher la ligne d'Inès, « Commencer le traitement ».
+3. **Inès** : la carte « MA DEMANDE » de l'accueil et l'onglet Services
+   affichent « En traitement ». La carte ouvre le même suivi.
+4. **Gestionnaire** : rouvrir la demande. Le lieu de retrait est proposé
+   (« Bureau de la scolarité », modifiable). « Marquer prête au retrait »,
+   puis « Confirmer ».
+5. Fermer l'application depuis les applications récentes, la rouvrir.
+   **Inès** : « Prête au retrait », « À retirer : Bureau de la scolarité » et
+   l'historique daté des trois étapes.
+6. **Yassine** : aucune carte « MA DEMANDE », Services propose « Demander ».
+
+Dans cette version, le document est remis en main propre : « Prête au
+retrait » est la dernière étape suivie, et la demande reste en cours, donc
+une seule attestation par stagiaire tant qu'il n'y a pas d'étape « Retirée ».
 
 ## Démonstration chef → formateur → stagiaire
 
@@ -99,6 +127,8 @@ vérifie à la main (étapes ci-dessus).
 
 | Fichier | Contenu |
 | --- | --- |
+| `test/demandes_test.dart` | Demandes : contenu, double envoi, isolation, étapes datées, lieu de retrait, échec d'enregistrement, redémarrage |
+| `test/parcours_gestionnaire_test.dart` | Scénario Inès → gestionnaire → Yassine dans l'interface, échecs et réessai, recherche et filtres, petits écrans |
 | `test/travaux_test.dart` | Séances du formateur, TP, supports, rendus, droits d'affectation, isolation des groupes, échecs d'écriture, fichiers réels sur le téléphone |
 | `test/parcours_formateur_test.dart` | Chef → formateur → Inès → formateur dans l'interface, Yassine, petit écran et texte agrandi |
 | `test/planification_test.dart` | Brouillon, publication, conflits, chevauchements, droits, publications simultanées |
@@ -110,10 +140,10 @@ vérifie à la main (étapes ci-dessus).
 
 | Dossier | Rôle |
 | --- | --- |
-| `lib/modeles/` | Comptes (stagiaire, formateur et affectations, chef), groupes, séances, planification, TP, supports et rendus |
-| `lib/donnees/` | `PlanningRepository` et `TravauxRepository` (contrats), `PlanningFictif` et `TravauxLocaux` (données enregistrées sur le téléphone), fichiers, conflits, données de démonstration |
+| `lib/modeles/` | Comptes (stagiaire, formateur et affectations, chef, gestionnaire), groupes, séances, planification, TP, supports, rendus, demandes |
+| `lib/donnees/` | `PlanningRepository`, `TravauxRepository` et `DemandesRepository` (contrats), `PlanningFictif`, `TravauxLocaux` et `DemandesLocales` (données enregistrées sur le téléphone), fichiers, conflits, données de démonstration |
 | `lib/etat/` | `Session` (compte actif, séances, travaux), `EspaceChef` (groupe, semaine et jour choisis) |
-| `lib/ecrans/` | `stagiaire/`, `formateur/`, `chef/` et écrans communs |
+| `lib/ecrans/` | `stagiaire/`, `formateur/`, `chef/`, `gestionnaire/` et écrans communs |
 | `lib/theme/`, `lib/widgets/` | Thèmes Simple et Liquid Glass, composants |
 
 ## Mode de données et passage à l'API
@@ -127,14 +157,18 @@ les règles que le serveur appliquera :
 - un chef ne modifie que les groupes de son pôle ;
 - un formateur ne publie supports et TP que pour une séance publiée qu'il
   anime, et pour un groupe et un module de ses affectations ;
-- un stagiaire ne voit et ne rend que les TP de son groupe.
+- un stagiaire ne voit et ne rend que les TP de son groupe ;
+- un stagiaire ne lit que ses propres demandes ; seul un gestionnaire en
+  change l'état, dans l'ordre Reçue → En traitement → Prête au retrait.
 
 La démonstration se fait donc sur un seul téléphone, en changeant de compte.
 Pour synchroniser plusieurs appareils, il restera à :
 
 1. Écrire l'API PHP : session côté serveur, lecture des séances (groupe,
    formateur, semaine du chef), brouillons et publications, TP, supports,
-   rendus, téléchargement des fichiers.
+   rendus, téléchargement des fichiers, demandes de documents (dépôt par le
+   stagiaire, changements d'état par le gestionnaire, avec une contrainte
+   d'unicité en base pour qu'un double envoi ne crée qu'une demande).
 2. Déterminer les droits sur le serveur à partir de la session et des tables
    d'affectations ; l'application n'envoie jamais son rôle. Ne servir un
    fichier qu'à son auteur, au formateur du TP ou au groupe concerné.

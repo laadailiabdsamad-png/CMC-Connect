@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../donnees/demandes.dart';
 import '../donnees/fichiers.dart';
 import '../donnees/planning_repository.dart';
 import '../donnees/preferences_locales.dart';
@@ -7,6 +8,7 @@ import '../donnees/travaux_locaux.dart';
 import '../donnees/travaux_repository.dart';
 import '../modeles/apparence.dart';
 import '../modeles/compte.dart';
+import '../modeles/demandes.dart';
 import '../modeles/seance.dart';
 import '../modeles/travaux.dart';
 
@@ -18,17 +20,23 @@ class Session extends ChangeNotifier {
     required this.planning,
     required this.preferences,
     TravauxRepository? travaux,
+    DemandesRepository? demandes,
     FichiersAppareil? fichiers,
     DateTime Function()? horloge,
   }) : _horloge = horloge ?? DateTime.now,
        travaux = travaux ?? TravauxLocaux(planning: planning, horloge: horloge),
+       demandes = demandes ?? DemandesLocales(horloge: horloge),
        fichiers = fichiers ?? FichiersSysteme();
 
   final PlanningRepository planning;
   final PreferencesLocales preferences;
   final TravauxRepository travaux;
+  final DemandesRepository demandes;
   final FichiersAppareil fichiers;
   final DateTime Function() _horloge;
+
+  /// Demandes du stagiaire actif, ou toutes pour le gestionnaire.
+  List<Demande> listeDemandes = const [];
 
   /// TP du groupe du stagiaire actif, avec son rendu.
   List<TravailStagiaire> mesTravaux = const [];
@@ -159,22 +167,34 @@ class Session extends ChangeNotifier {
     mesTravaux = l?.travaux ?? const [];
     supports = l?.supports ?? const [];
     tpsSuivis = l?.suivis ?? const [];
+    listeDemandes = l?.demandes ?? const [];
   }
+
+  /// La demande du stagiaire actif pour ce document, s'il en a une.
+  Demande? maDemande(TypeDocument type) =>
+      listeDemandes.where((d) => d.type == type).firstOrNull;
+
+  Gestionnaire? get gestionnaire => switch (actif) {
+    final Gestionnaire g => g,
+    _ => null,
+  };
 
   /// Null si les données n'ont pas pu être lues.
   Future<_Lecture?> _lire(Compte compte) async {
     try {
       switch (compte) {
         case Stagiaire():
-          final (seances, travaux, supports) = await (
+          final (seances, travaux, supports, demandes) = await (
             planning.seances(compte),
             this.travaux.travauxStagiaire(compte),
             this.travaux.supportsStagiaire(compte),
+            this.demandes.mesDemandes(compte),
           ).wait;
           return _Lecture(
             seances: _trier(seances),
             travaux: travaux,
             supports: supports,
+            demandes: demandes,
           );
         case Formateur():
           final (seances, suivis, supports) = await (
@@ -189,6 +209,8 @@ class Session extends ChangeNotifier {
           );
         case ChefPole():
           return const _Lecture();
+        case Gestionnaire():
+          return _Lecture(demandes: await demandes.toutesLesDemandes(compte));
       }
     } catch (_) {
       return null;
@@ -198,10 +220,11 @@ class Session extends ChangeNotifier {
   static List<Seance> _trier(List<Seance> seances) =>
       [...seances]..sort((a, b) => a.debut.compareTo(b.debut));
 
-  /// Remet séances et travaux de démonstration à zéro.
+  /// Remet séances, travaux et demandes de démonstration à zéro.
   Future<void> reinitialiserDemo() async {
     await planning.reinitialiser();
     await travaux.reinitialiser();
+    await demandes.reinitialiser();
   }
 }
 
@@ -211,10 +234,12 @@ class _Lecture {
     this.travaux = const [],
     this.supports = const [],
     this.suivis = const [],
+    this.demandes = const [],
   });
 
   final List<Seance> seances;
   final List<TravailStagiaire> travaux;
   final List<Support> supports;
   final List<TpSuivi> suivis;
+  final List<Demande> demandes;
 }

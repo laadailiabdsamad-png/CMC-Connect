@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui' show GestureSettings;
 
 import 'package:cmc_connect/app.dart';
+import 'package:cmc_connect/donnees/demandes.dart';
 import 'package:cmc_connect/donnees/fichiers.dart';
 import 'package:cmc_connect/donnees/planning_fictif.dart';
 import 'package:cmc_connect/donnees/preferences_locales.dart';
@@ -45,6 +46,24 @@ class FichiersTest implements FichiersAppareil {
 
 var fichiersTest = FichiersTest();
 
+/// Stockage en mémoire qui peut tomber en panne à la demande.
+class StockageMemoire implements StockagePlanning {
+  String? contenu;
+  bool panne = false;
+
+  @override
+  Future<String?> lire() async => contenu;
+
+  @override
+  Future<void> ecrire(String valeur) async {
+    if (panne) throw Exception('écriture impossible');
+    contenu = valeur;
+  }
+}
+
+/// Demandes de documents enregistrées pendant un test.
+var stockageDemandesTest = StockageMemoire();
+
 FichierChoisi fichierTexte(String nom, String contenu) =>
     FichierChoisi(nom: nom, octets: utf8.encode(contenu));
 
@@ -53,6 +72,7 @@ void preferencesVides() {
       InMemorySharedPreferencesAsync.empty();
   coffreTest = CoffreMemoire();
   fichiersTest = FichiersTest();
+  stockageDemandesTest = StockageMemoire();
 }
 
 /// Équivaut à fermer puis rouvrir l'application : nouvelle session, nouveau
@@ -67,6 +87,10 @@ Future<Session> ouvrirApp(WidgetTester tester) async {
       planning: planning,
       horloge: horlogeTest,
       coffre: coffreTest,
+    ),
+    demandes: DemandesLocales(
+      horloge: horlogeTest,
+      stockage: stockageDemandesTest,
     ),
     fichiers: fichiersTest,
     horloge: horlogeTest,
@@ -145,6 +169,9 @@ void ecran(WidgetTester tester, Size taille, {double texte = 1}) {
   tester.view.padding = FakeViewPadding.zero;
   tester.view.viewPadding = FakeViewPadding.zero;
   tester.view.systemGestureInsets = FakeViewPadding.zero;
+  // Le clavier réel du téléphone, plus haut que cet écran simulé, réduirait
+  // la zone de contenu à rien : l'écran simulé l'ignore.
+  tester.view.viewInsets = FakeViewPadding.zero;
   tester.view.gestureSettings = const GestureSettings(physicalTouchSlop: 18);
   tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
   tester.platformDispatcher.textScaleFactorTestValue = texte;

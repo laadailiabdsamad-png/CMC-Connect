@@ -1,8 +1,10 @@
 import 'package:integration_test/integration_test.dart';
 
+import '../test/demandes_test.dart' as demandes;
 import '../test/donnees_test.dart' as donnees;
 import '../test/parcours_chef_test.dart' as parcours_chef;
 import '../test/parcours_formateur_test.dart' as parcours_formateur;
+import '../test/parcours_gestionnaire_test.dart' as parcours_gestionnaire;
 import '../test/parcours_test.dart' as parcours;
 import '../test/planification_test.dart' as planification;
 import '../test/theme_test.dart' as theme;
@@ -15,8 +17,10 @@ void main() {
   donnees.main();
   planification.main();
   travaux.main();
+  demandes.main();
   theme.main();
   parcours.main();
   parcours_chef.main();
   parcours_formateur.main();
+  parcours_gestionnaire.main();
 }

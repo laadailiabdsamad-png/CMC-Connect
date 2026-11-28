@@ -50,6 +50,7 @@ const comptesDemo = <Compte>[
     groupeId: 'dev-201',
     groupe: 'DEV 201',
     filiere: 'Développement Digital, option Applications Mobiles',
+    annee: '2e année',
     pole: 'Digital et Intelligence Artificielle',
   ),
   Stagiaire(
@@ -58,6 +59,7 @@ const comptesDemo = <Compte>[
     groupeId: 'ge-102',
     groupe: 'GE 102',
     filiere: 'Gestion des Entreprises',
+    annee: '1re année',
     pole: 'Gestion et Commerce',
   ),
   Formateur(
@@ -75,6 +77,7 @@ const comptesDemo = <Compte>[
     poleId: poleDigital,
     pole: 'Digital et Intelligence Artificielle',
   ),
+  Gestionnaire(id: 'gestionnaire-scolarite', nom: 'Gestionnaire · Scolarité'),
 ];
 
 const modulesParPole = {

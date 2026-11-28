@@ -16,6 +16,7 @@ class Stagiaire extends Compte {
     required this.groupeId,
     required this.groupe,
     required this.filiere,
+    required this.annee,
     required this.pole,
   }) : super(nom: prenom);
 
@@ -25,6 +26,9 @@ class Stagiaire extends Compte {
   /// Code affiché du groupe, par exemple « DEV 201 ».
   final String groupe;
   final String filiere;
+
+  /// « 2e année ».
+  final String annee;
   final String pole;
 }
 
@@ -76,4 +80,9 @@ class Formateur extends Compte {
 
   bool enseigne(String groupeId, String module) =>
       affectations.any((a) => a.groupeId == groupeId && a.module == module);
+}
+
+/// Service de la scolarité : reçoit et traite les demandes de documents.
+class Gestionnaire extends Compte {
+  const Gestionnaire({required super.id, required super.nom});
 }

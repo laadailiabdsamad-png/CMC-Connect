@@ -6,6 +6,7 @@ import '../theme/dates_fr.dart';
 import '../widgets/carte_seance.dart';
 import '../widgets/message_planning.dart';
 import 'stagiaire/modules.dart';
+import 'stagiaire/services.dart';
 
 class Accueil extends StatelessWidget {
   const Accueil({
@@ -74,6 +75,15 @@ class Accueil extends StatelessWidget {
               session: session,
               travail: travail,
               titre: 'TP À RENDRE',
+            ),
+          ],
+          // « Ma demande » ouvre le même suivi que la rubrique Services.
+          if (session.listeDemandes.firstOrNull case final demande?) ...[
+            const SizedBox(height: 16),
+            CarteMaDemande(
+              key: ValueKey('accueil-demande-${demande.id}'),
+              session: session,
+              demande: demande,
             ),
           ],
         ],

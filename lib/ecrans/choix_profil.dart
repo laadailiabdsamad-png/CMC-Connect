@@ -52,6 +52,7 @@ class ChoixProfil extends StatelessWidget {
                                   Stagiaire() => 'Groupe ${profil.groupe}',
                                   ChefPole() => 'Chef de pôle',
                                   Formateur() => 'Formateur',
+                                  Gestionnaire() => 'Gestionnaire',
                                 }, style: texte.titleMedium),
                                 const SizedBox(height: 4),
                                 Text(
@@ -64,6 +65,8 @@ class ChoixProfil extends StatelessWidget {
                                           .join(', '),
                                     ChefPole() =>
                                       'Planning des groupes du pôle ${profil.pole}',
+                                    Gestionnaire() =>
+                                      'Demandes de documents des stagiaires',
                                   },
                                   style: texte.bodyMedium?.copyWith(
                                     color: doux,

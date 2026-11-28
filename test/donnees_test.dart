@@ -112,7 +112,7 @@ void main() {
       final premiere = nouvelle();
       await premiere.demarrer();
       expect(premiere.actif, isNull);
-      final [ines, yassine, _, chef] = premiere.profils;
+      final [ines, yassine, _, chef, _] = premiere.profils;
       await premiere.choisir(ines);
       expect(await premiere.appliquer(verreSombre), isTrue);
       await premiere.choisir(chef);
