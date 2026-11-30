@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Démonstration sur le réseau local : l'API PHP répond en HTTP (émulateur,
+     Wi-Fi de la salle, adb reverse). En production, l'API sera servie en
+     HTTPS et cette autorisation sera retirée. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
