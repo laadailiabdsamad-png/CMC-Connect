@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,6 +29,20 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Second client de démonstration, installé à côté du premier sur un
+        // même téléphone (deux comptes en écran partagé) :
+        //   flutter build apk --dart-define=CMC_SECOND_CLIENT=true ...
+        // Flutter transmet les --dart-define à Gradle, encodés en base64.
+        // Sans cette option, rien ne change.
+        val dartDefines = (project.findProperty("dart-defines") as String?)
+            ?.split(",")
+            ?.map { String(Base64.getDecoder().decode(it)) }
+            .orEmpty()
+        val secondClient = "CMC_SECOND_CLIENT=true" in dartDefines
+        if (secondClient) applicationIdSuffix = ".client2"
+        manifestPlaceholders["nomApplication"] =
+            if (secondClient) "CMC Connect 2" else "CMC Connect"
     }
 
     buildTypes {

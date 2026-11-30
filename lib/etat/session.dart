@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
+import '../donnees/api/client_api.dart';
+import '../donnees/authentification.dart';
 import '../donnees/demandes.dart';
 import '../donnees/fichiers.dart';
 import '../donnees/planning_repository.dart';
@@ -22,18 +26,32 @@ class Session extends ChangeNotifier {
     TravauxRepository? travaux,
     DemandesRepository? demandes,
     FichiersAppareil? fichiers,
+    Authentification? authentification,
     DateTime Function()? horloge,
   }) : _horloge = horloge ?? DateTime.now,
        travaux = travaux ?? TravauxLocaux(planning: planning, horloge: horloge),
        demandes = demandes ?? DemandesLocales(horloge: horloge),
-       fichiers = fichiers ?? FichiersSysteme();
+       fichiers = fichiers ?? FichiersSysteme(),
+       authentification = authentification ?? const AuthentificationLocale();
 
   final PlanningRepository planning;
   final PreferencesLocales preferences;
   final TravauxRepository travaux;
   final DemandesRepository demandes;
   final FichiersAppareil fichiers;
+  final Authentification authentification;
   final DateTime Function() _horloge;
+
+  /// Avec l'API : les données sont partagées entre appareils et chaque
+  /// compte se connecte avec son mot de passe.
+  bool get surServeur => authentification.motDePasseRequis;
+
+  /// Incrémenté quand une actualisation échoue alors que des données sont
+  /// déjà affichées : l'écran le signale sans les effacer.
+  int actualisationsEchouees = 0;
+
+  /// La session a expiré pendant l'utilisation : le choix du profil le dit.
+  bool sessionExpiree = false;
 
   /// Demandes du stagiaire actif, ou toutes pour le gestionnaire.
   List<Demande> listeDemandes = const [];
@@ -88,6 +106,18 @@ class Session extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (surServeur) {
+      // Le serveur dit quel compte correspond au jeton gardé sur l'appareil.
+      Compte? compte;
+      try {
+        compte = await authentification.reprendre();
+      } catch (_) {
+        erreur = true;
+      }
+      if (compte != null) return choisir(compte);
+      notifyListeners();
+      return;
+    }
     String? dernier;
     try {
       dernier = await preferences.dernierCompte();
@@ -98,6 +128,15 @@ class Session extends ChangeNotifier {
       if (profil.id == dernier) return choisir(profil);
     }
     notifyListeners();
+  }
+
+  /// Ouvre une session sur le serveur, puis charge le compte qu'il renvoie.
+  /// Lève [ConnexionRefusee] si le mot de passe est faux, ou une erreur
+  /// réseau : le choix du profil reste affiché.
+  Future<void> connecter(Compte profil, String motDePasse) async {
+    final compte = await authentification.connecter(profil, motDePasse);
+    sessionExpiree = false;
+    await choisir(compte);
   }
 
   Future<void> choisir(Compte compte) async {
@@ -111,6 +150,7 @@ class Session extends ChangeNotifier {
     }
     final resultat = await _lire(compte);
     if (demande != _demande) return;
+    if (_expiree) return _expirer();
     actif = compte;
     apparence = choix;
     _appliquerLecture(resultat);
@@ -126,9 +166,21 @@ class Session extends ChangeNotifier {
     final demande = ++_demande;
     final resultat = await _lire(compte);
     if (demande != _demande) return;
+    if (_expiree) return _expirer();
     // En cas d'échec, les dernières données connues restent affichées.
     if (resultat != null) _appliquerLecture(resultat);
     erreur = resultat == null && seances.isEmpty;
+    if (resultat == null && !erreur) actualisationsEchouees++;
+    notifyListeners();
+  }
+
+  /// Positionné par [_lire] quand le serveur ne reconnaît plus la session.
+  bool _expiree = false;
+
+  Future<void> _expirer() async {
+    _expiree = false;
+    await changerDeCompte();
+    sessionExpiree = true;
     notifyListeners();
   }
 
@@ -138,9 +190,11 @@ class Session extends ChangeNotifier {
     _appliquerLecture(null);
     apparence = const Apparence();
     erreur = false;
+    sessionExpiree = false;
     notifyListeners();
     try {
       await preferences.retenirCompte(null);
+      await authentification.deconnecter();
     } catch (_) {
       // Le choix de profil est déjà affiché.
     }
@@ -212,10 +266,32 @@ class Session extends ChangeNotifier {
         case Gestionnaire():
           return _Lecture(demandes: await demandes.toutesLesDemandes(compte));
       }
-    } catch (_) {
+    } catch (e) {
+      if (_estExpiration(e)) _expiree = true;
       return null;
     }
   }
+
+  /// Les lectures sont lancées ensemble : l'expiration peut arriver dans
+  /// l'une d'elles.
+  static bool _estExpiration(Object e) => switch (e) {
+    SessionExpiree() => true,
+    ParallelWaitError(errors: (final a, final b, final c, final d)) => [
+      a,
+      b,
+      c,
+      d,
+    ].any(_erreurExpiree),
+    ParallelWaitError(errors: (final a, final b, final c)) => [
+      a,
+      b,
+      c,
+    ].any(_erreurExpiree),
+    _ => false,
+  };
+
+  static bool _erreurExpiree(Object? x) =>
+      x is AsyncError && x.error is SessionExpiree;
 
   static List<Seance> _trier(List<Seance> seances) =>
       [...seances]..sort((a, b) => a.debut.compareTo(b.debut));

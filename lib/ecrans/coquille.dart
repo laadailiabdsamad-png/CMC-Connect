@@ -38,10 +38,39 @@ class Coquille extends StatefulWidget {
 class _CoquilleState extends State<Coquille> {
   int _onglet = 0;
   EspaceChef? _espace;
+  late int _echecsVus;
+
+  /// Une actualisation a échoué alors que des données sont à l'écran : on le
+  /// dit, sans les effacer, et on propose de réessayer.
+  void _signalerEchec() {
+    final session = widget.session;
+    if (session.actualisationsEchouees == _echecsVus || !mounted) return;
+    _echecsVus = session.actualisationsEchouees;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            session.surServeur
+                ? 'Actualisation impossible : le serveur est injoignable. '
+                      'Les dernières données reçues restent affichées.'
+                : 'Actualisation impossible. Les dernières données restent '
+                      'affichées.',
+          ),
+          action: SnackBarAction(
+            label: 'Réessayer',
+            onPressed: session.rafraichir,
+          ),
+        ),
+      );
+  }
 
   @override
   void initState() {
     super.initState();
+    _echecsVus = widget.session.actualisationsEchouees;
+    widget.session.addListener(_signalerEchec);
     if (widget.session.actif case final ChefPole chef) {
       _espace = EspaceChef(
         planning: widget.session.planning,
@@ -53,6 +82,7 @@ class _CoquilleState extends State<Coquille> {
 
   @override
   void dispose() {
+    widget.session.removeListener(_signalerEchec);
     _espace?.dispose();
     super.dispose();
   }

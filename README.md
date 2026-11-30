@@ -29,18 +29,24 @@ Quatre espaces :
 | Gestionnaire · Scolarité | Gestionnaire | Toutes les demandes de documents (dernier compte de la liste, faire défiler) |
 
 Le compte se choisit au lancement. « Profil > Changer de compte » revient au
-choix. Salles et formateurs sont partagés entre les pôles.
+choix. Salles et formateurs sont partagés entre les pôles. Avec l'API
+(voir « Données partagées »), chaque compte se connecte avec le mot de passe
+de démonstration `cmc2026`.
 
 ## Lancer sur le Samsung S23+
 
-Téléphone branché en USB, débogage USB autorisé :
+Téléphone branché en USB, débogage USB autorisé. Démonstration sur un seul
+téléphone, données enregistrées dessus :
 
 ```powershell
 cd $env:USERPROFILE\Downloads\CMC_Connect
 C:\Users\laada\dev\flutter\bin\flutter.bat run -d R5CW51ZYDLP
 ```
 
-## Préparer la démonstration
+Pour partager les données entre plusieurs appareils, voir
+« Données partagées : API PHP et MySQL » plus bas.
+
+## Préparer la démonstration (mode local)
 
 1. Compte chef, « Profil > Réinitialiser la démonstration » : le planning
    repart du prochain jour de cours ; TP, supports, rendus et demandes de
@@ -110,9 +116,25 @@ cours que le groupe retrouve dans Modules.
 
 ## Tests
 
-Sur ce PC, Smart App Control bloque `flutter_tester.exe`, qui n'est pas signé.
-`flutter test` échoue donc avant d'exécuter le moindre test. Les mêmes tests
-tournent sur le téléphone :
+Tests de l'API PHP, sur la base `cmc_connect_test` (jamais la base de
+démonstration), avec l'API de test démarrée à côté :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File backend\windows\demarrer-api.ps1 -Port 8001 -Hote 127.0.0.1 -Base cmc_connect_test
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File backend\windows\tester-api.ps1
+```
+
+Ils rejouent B12 → B08, les conflits, deux publications simultanées par
+deux processus PHP, les droits, les TP et fichiers, les attestations et la
+relance de l'initialisation.
+
+Tests Flutter : `flutter test` tourne désormais sur ce PC, mais les tests
+« petit écran » des espaces existants y échouent (17 tests, déjà avant
+l'API) : ils sont calibrés pour le téléphone, dont le rendu du texte
+diffère. La référence reste la série complète sur le téléphone :
 
 ```powershell
 C:\Users\laada\dev\flutter\bin\flutter.bat test integration_test/appareil_test.dart -d R5CW51ZYDLP
@@ -127,6 +149,8 @@ vérifie à la main (étapes ci-dessus).
 
 | Fichier | Contenu |
 | --- | --- |
+| `backend/tests/tests_api.php` | API PHP : 47 vérifications (planning, conflits, concurrence, droits, fichiers, demandes, sessions) |
+| `test/api_test.dart` | Branchement réseau avec un faux serveur : jeton, refus et champs, coupure, session expirée, multipart, connexion, actualisation qui échoue |
 | `test/demandes_test.dart` | Demandes : contenu, double envoi, isolation, étapes datées, lieu de retrait, échec d'enregistrement, redémarrage |
 | `test/parcours_gestionnaire_test.dart` | Scénario Inès → gestionnaire → Yassine dans l'interface, échecs et réessai, recherche et filtres, petits écrans |
 | `test/travaux_test.dart` | Séances du formateur, TP, supports, rendus, droits d'affectation, isolation des groupes, échecs d'écriture, fichiers réels sur le téléphone |
@@ -141,47 +165,173 @@ vérifie à la main (étapes ci-dessus).
 | Dossier | Rôle |
 | --- | --- |
 | `lib/modeles/` | Comptes (stagiaire, formateur et affectations, chef, gestionnaire), groupes, séances, planification, TP, supports, rendus, demandes |
-| `lib/donnees/` | `PlanningRepository`, `TravauxRepository` et `DemandesRepository` (contrats), `PlanningFictif`, `TravauxLocaux` et `DemandesLocales` (données enregistrées sur le téléphone), fichiers, conflits, données de démonstration |
-| `lib/etat/` | `Session` (compte actif, séances, travaux), `EspaceChef` (groupe, semaine et jour choisis) |
+| `lib/donnees/` | `PlanningRepository`, `TravauxRepository` et `DemandesRepository` (contrats), `PlanningFictif`, `TravauxLocaux` et `DemandesLocales` (données enregistrées sur le téléphone), fichiers, conflits, données de démonstration, `Authentification` |
+| `lib/donnees/api/` | `ClientApi` (jeton de session, délais, erreurs réseau), `PlanningApi`, `TravauxApi`, `DemandesApi`, `AuthentificationApi`, `FichiersServeur` : les mêmes contrats, servis par l'API |
+| `lib/etat/` | `Session` (compte actif, séances, travaux, connexion), `EspaceChef` (groupe, semaine et jour choisis) |
+| `backend/` | API PHP (`public/index.php`, `src/`), migrations MySQL, script d'initialisation, tests de l'API, scripts Windows (`windows/`) |
 | `lib/ecrans/` | Un dossier par espace : `stagiaire/` (accueil, planning, modules, services), `formateur/`, `chef/`, `gestionnaire/` ; écrans communs à la racine (choix du profil, profil, apparence) |
 | `lib/theme/`, `lib/widgets/` | Thèmes Simple et Liquid Glass, composants |
 
-## Mode de données et passage à l'API
+## Données partagées : API PHP et MySQL
 
-Il n'y a pas encore d'API : tout est enregistré sur le téléphone. Les
-descriptions (séances, TP, rendus) sont dans `shared_preferences` ; les
-pièces jointes et les rendus sont copiés dans le dossier privé de
-l'application et y restent après redémarrage. Les repositories appliquent
-les règles que le serveur appliquera :
+Sans option, l'application garde ses données sur le téléphone (une seule
+démonstration, en changeant de compte). Avec `CMC_API_URL`, elle utilise
+l'API PHP du dossier `backend/` et la base MySQL `cmc_connect_demo` : chaque
+appareil se connecte à son compte, et tous voient les mêmes séances, TP,
+fichiers et demandes. Le code Dart ne change pas : l'adresse est donnée au
+lancement.
 
-- un chef ne modifie que les groupes de son pôle ;
-- un formateur ne publie supports et TP que pour une séance publiée qu'il
-  anime, et pour un groupe et un module de ses affectations ;
-- un stagiaire ne voit et ne rend que les TP de son groupe ;
-- un stagiaire ne lit que ses propres demandes ; seul un gestionnaire en
-  change l'état, dans l'ordre Reçue → En traitement → Prête au retrait.
+### Préparer le PC (une seule fois)
 
-La démonstration se fait donc sur un seul téléphone, en changeant de compte.
-Pour synchroniser plusieurs appareils, il restera à :
+PHP 8.4 et MySQL 8.4, en versions portables (sans installateur), dans
+`C:\Users\laada\dev\php` et `C:\Users\laada\dev\mysql`. Ailleurs, passer
+`-Php <chemin de php.exe>` et `-MysqlDir <dossier>` aux scripts.
 
-1. Écrire l'API PHP : session côté serveur, lecture des séances (groupe,
-   formateur, semaine du chef), brouillons et publications, TP, supports,
-   rendus, téléchargement des fichiers, demandes de documents (dépôt par le
-   stagiaire, changements d'état par le gestionnaire, avec une contrainte
-   d'unicité en base pour qu'un double envoi ne crée qu'une demande).
-2. Déterminer les droits sur le serveur à partir de la session et des tables
-   d'affectations ; l'application n'envoie jamais son rôle. Ne servir un
-   fichier qu'à son auteur, au formateur du TP ou au groupe concerné.
-3. Publier les séances dans une transaction MySQL qui verrouille les
-   réservations concernées avant de vérifier les chevauchements, avec un
-   numéro de version par séance.
-4. Stocker les fichiers hors de la racine web, avec une taille maximale
-   (20 Mo dans l'application) et un contrôle du type.
-5. Écrire `PlanningApi` et `TravauxApi`, qui implémentent les contrats, et
-   les passer à la place des classes locales dans `lib/main.dart` et
-   `Session`. Les écrans ne changent pas.
-6. Prévenir le groupe et le formateur après une publication (notification
-   push). Aujourd'hui, chacun voit le changement en rouvrant l'application
-   ou en tirant l'écran vers le bas.
+```powershell
+cd $env:USERPROFILE\Downloads\CMC_Connect
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File backend\windows\preparer-mysql.ps1
+```
+
+Ce script initialise MySQL dans `C:\Users\laada\dev\mysql-data`, le démarre
+sur `127.0.0.1:3306` uniquement, crée les bases `cmc_connect_demo` et
+`cmc_connect_test` et le compte `cmc_api`, puis écrit
+`backend\config.local.php`. Ce fichier contient le mot de passe MySQL et
+n'est pas suivi par Git ; le mot de passe root reste dans
+`C:\Users\laada\dev\mysql-root.txt`. Après un redémarrage du PC, relancer
+le même script : il redémarre MySQL sans rien effacer.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File backend\windows\initialiser-base.ps1
+```
+
+Applique les migrations (`backend/migrations`) et crée les comptes, groupes,
+salles et le planning de démonstration (Inès en B12 à 10 h, prochain jour de
+cours). Relançable : aucun compte dupliqué, et les TP, supports, rendus et
+demandes ne sont jamais effacés. Pour rejouer le scénario B12 → B08, ajouter
+`-Replanifier` : les douze séances de démonstration reviennent à leur état
+de départ, à partir d'aujourd'hui.
+
+### Démarrer l'API
+
+```powershell
+powershell -ExecutionPolicy Bypass -File backend\windows\demarrer-api.ps1
+```
+
+L'API écoute sur le port 8000 et affiche les adresses à utiliser. Laisser
+la fenêtre ouverte : elle journalise chaque requête. La première fois,
+Windows peut demander d'autoriser `php` dans le pare-feu : cocher
+**Réseaux privés** seulement.
+
+### Lancer Flutter avec la bonne adresse
+
+Mot de passe des comptes de démonstration : `cmc2026` (modifiable dans
+`backend\config.local.php`, puis relancer `initialiser-base.ps1`).
+
+Émulateur Android (`10.0.2.2` désigne le PC depuis l'émulateur) :
+
+```powershell
+C:\Users\laada\dev\flutter\bin\flutter.bat run -d emulator-5554 --dart-define=CMC_API_URL=http://10.0.2.2:8000
+```
+
+S23+ sur le même Wi-Fi que le PC (remplacer l'adresse par celle qu'affiche
+`demarrer-api.ps1`) :
+
+```powershell
+C:\Users\laada\dev\flutter\bin\flutter.bat run -d R5CW51ZYDLP --dart-define=CMC_API_URL=http://192.168.1.2:8000
+```
+
+S23+ branché en USB, sans Wi-Fi commun : le câble transporte le port 8000.
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s R5CW51ZYDLP reverse tcp:8000 tcp:8000
+```
+
+```powershell
+C:\Users\laada\dev\flutter\bin\flutter.bat run -d R5CW51ZYDLP --dart-define=CMC_API_URL=http://127.0.0.1:8000
+```
+
+Sans `--dart-define`, l'application reste en mode local, comme avant.
+
+### Deux clients sur un seul téléphone
+
+Faute de second appareil, une seconde installation tourne à côté de la
+première (« CMC Connect 2 », identifiant `ma.concours.cmc_connect.client2`,
+données et session séparées). Les deux s'affichent en écran partagé :
+
+```powershell
+C:\Users\laada\dev\flutter\bin\flutter.bat run -d R5CW51ZYDLP --dart-define=CMC_API_URL=http://127.0.0.1:8000 --dart-define=CMC_SECOND_CLIENT=true
+```
+
+### Démonstration B12 → B08 sur deux clients
+
+Préparer : `initialiser-base.ps1 -Replanifier`, puis démarrer l'API.
+
+1. Client 1 : **Inès**. L'accueil montre la prochaine séance, salle B12.
+2. Client 2 : **Chef du pôle Digital**, groupe DEV 201, jour de la séance,
+   séance de 10 h, salle **B08**, « Enregistrer le brouillon » : la carte
+   indique « B12 → B08 · Modification en attente ».
+3. Client 1 : tirer l'accueil vers le bas. Inès voit toujours **B12**.
+4. Client 2 : rouvrir la séance, « Publier ».
+5. Client 1 : tirer vers le bas. Inès voit **B08** et « Salle modifiée : B08
+   remplace B12 ». Sur un client, « Profil > Changer de compte » puis
+   **M. Amrani** : il voit aussi B08.
+
+TP : M. Amrani ouvre la séance, « Ajouter un support » puis « Créer un TP ».
+Sur l'autre client, Inès tire Modules vers le bas, ouvre le support (il est
+téléchargé depuis le serveur), ouvre le TP et dépose sa réponse. M. Amrani
+voit le rendu dans l'onglet TP et l'ouvre.
+
+Attestation : Inès, Services, « Envoyer la demande ». Sur l'autre client,
+**Gestionnaire · Scolarité** : « Commencer le traitement », puis « Marquer
+prête au retrait » (Bureau de la scolarité). Inès tire l'accueil vers le
+bas : la carte « MA DEMANDE » donne le lieu, le suivi montre les trois
+étapes. Yassine ne voit aucune demande d'Inès.
+
+### Ce que fait le serveur
+
+- **Session** : `POST /api/connexion` vérifie le mot de passe et renvoie un
+  jeton (seule son empreinte SHA-256 est en base). Chaque requête l'envoie ;
+  le serveur en déduit le compte, son rôle, son groupe ou son pôle.
+  L'application n'envoie jamais son rôle.
+- **Planning** : brouillon et version publiée sont séparés ; le stagiaire et
+  le formateur ne lisent que la version publiée. La publication vérifie les
+  horaires et les conflits de salle, de formateur et de groupe dans une
+  transaction qui verrouille la ligne `verrous.planning` : si deux chefs
+  publient en même temps, le second voit la réservation du premier et reçoit
+  le refus « Salle … déjà réservée de … à … ».
+- **Fichiers** : rangés dans `backend/stockage/` (hors Git, hors dossier
+  public), 20 Mo au plus. `GET /api/fichiers/{id}` n'est servi qu'au groupe
+  destinataire et au formateur auteur (supports, énoncés), ou à l'auteur du
+  rendu et au formateur du TP (rendus).
+- **Demandes** : une contrainte d'unicité (stagiaire, document) empêche les
+  doubles envois, même simultanés ; seul un gestionnaire change l'état, dans
+  l'ordre, avec la date de chaque étape.
+- **Échecs** : « Publié », « Envoyé » ou « Déposé » ne s'affichent qu'après la
+  réponse du serveur. En cas de coupure, l'écran garde la saisie, dit quelle
+  opération a échoué (enregistrement du brouillon, publication, envoi de la
+  demande, dépôt du rendu…) et propose de réessayer. Une actualisation qui
+  échoue laisse les dernières données affichées et le signale.
+- Sur le serveur, « Réinitialiser la démonstration » n'apparaît plus dans le
+  profil du chef : les données sont communes à tous les appareils, on les
+  remet à zéro depuis le PC (`initialiser-base.ps1 -Replanifier`).
+
+## Ce qui reste à faire
+
+- **HTTPS** : en production, l'API sera servie en HTTPS (Apache ou Nginx
+  avec PHP-FPM) et l'autorisation HTTP de
+  `android/app/src/main/res/xml/network_security_config.xml` sera retirée.
+- **Serveur intégré de PHP** : sous Windows, il traite une requête à la fois.
+  Cela suffit pour la démonstration ; les publications simultanées sont tout
+  de même protégées par le verrou MySQL, vérifié dans les tests avec deux
+  processus PHP.
+- **Notifications** : après une publication, le groupe et le formateur
+  voient le changement en tirant l'écran vers le bas, ou en revenant dans
+  l'application. Il n'y a pas encore de notification push.
+- **Comptes** : les comptes de démonstration partagent un mot de passe. De
+  vrais comptes demanderont une création par l'administration et un
+  changement de mot de passe.
 
 Les personnes, groupes et horaires sont fictifs.

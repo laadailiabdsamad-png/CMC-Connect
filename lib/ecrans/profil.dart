@@ -115,7 +115,19 @@ class Profil extends StatelessWidget {
             ),
           ),
         ),
-        if (compte is ChefPole) ...[
+        if (session.authentification.serveur case final serveur?) ...[
+          const SizedBox(height: 12),
+          SurfaceCmc(
+            child: ListTile(
+              leading: const Icon(Icons.cloud_done_outlined),
+              title: const Text('Données partagées'),
+              subtitle: Text('Serveur $serveur'),
+            ),
+          ),
+        ],
+        // Sur le serveur, les données sont communes à tous les appareils :
+        // elles se remettent à zéro depuis l'ordinateur (README).
+        if (compte is ChefPole && !session.surServeur) ...[
           const SizedBox(height: 12),
           SurfaceCmc(
             child: ListTile(

@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# API PHP : identifiants MySQL et fichiers déposés, jamais dans Git
+/backend/config.local.php
+/backend/stockage/
+/android/build/

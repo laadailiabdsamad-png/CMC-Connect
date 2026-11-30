@@ -77,6 +77,7 @@ class _FicheSeanceState extends State<FicheSeance> {
     final planning = _espace.planning;
     final chef = _espace.chef;
     setState(() => _enCours = true);
+    var publication = false;
     try {
       var seance = _seance;
       if (seance == null || _modifie) {
@@ -102,6 +103,7 @@ class _FicheSeanceState extends State<FicheSeance> {
         );
         return;
       }
+      publication = true;
       final publiee = await planning.publier(chef, seance.id);
       final p = publiee.publiee!;
       _fermer(
@@ -119,10 +121,14 @@ class _FicheSeanceState extends State<FicheSeance> {
     } on Object {
       if (!mounted) return;
       setState(() {
-        _problemes = const [
+        _problemes = [
           Probleme(
-            'L’enregistrement a échoué. Vos saisies sont toujours à l’écran : '
-            'réessayez.',
+            publication
+                ? 'La publication a échoué : le groupe voit toujours la '
+                      'version précédente. Le brouillon est enregistré, '
+                      'réessayez « Publier ».'
+                : 'L’enregistrement a échoué. Vos saisies sont toujours à '
+                      'l’écran : réessayez.',
           ),
         ];
         _publicationRefusee = false;
